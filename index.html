@@ -1239,6 +1239,11 @@
 
                     ${isAdmin ? `
                         <div class="flex items-center gap-1.5 shrink-0 pr-1">
+                            <button type="button" onclick="openUserClientManagerModal()"
+                                class="px-3 py-1.5 rounded-xl bg-charcoal-900 hover:bg-charcoal-800 text-white text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shadow-xs">
+                                <i data-lucide="users" class="w-3.5 h-3.5 text-champagne-400"></i>
+                                <span>Kelola User &amp; Klien</span>
+                            </button>
                             <button type="button" onclick="openTabOrderModal()"
                                 class="px-3 py-1.5 rounded-xl border border-stoneborder bg-alabaster hover:bg-champagne-100 text-[11px] font-bold text-charcoal-900 inline-flex items-center gap-1 whitespace-nowrap">
                                 <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-champagne-600"></i>
@@ -4041,38 +4046,295 @@
             renderApp();
         }
 
-        function openEditClientModal() {
+        function openUserClientManagerModal(activeSection = 'clients') {
             if (currentUser?.role !== 'admin') return;
-            const cl = getActiveClient();
+            const clients = appState.clients || [];
+            const staffUsers = appState.staffUsers || [];
+
+            openModal(`
+                <div class="bg-white rounded-3xl border border-stoneborder w-full max-w-3xl p-5 sm:p-6 space-y-4 shadow-xl my-auto">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-champagne-600">Super Admin Control Center</div>
+                            <h3 class="font-editorial text-2xl sm:text-3xl font-bold text-charcoal-900">Kelola User &amp; Daftar Klien</h3>
+                        </div>
+                        <button type="button" onclick="closeModal()" class="p-2 rounded-xl hover:bg-alabaster"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+
+                    <!-- Switcher Sub-Tab -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-stoneborder">
+                        <div class="inline-flex rounded-2xl bg-alabaster p-1 border border-stoneborder">
+                            <button type="button" onclick="openUserClientManagerModal('clients')"
+                                class="px-4 py-1.5 rounded-xl text-xs font-bold transition ${activeSection === 'clients' ? 'bg-charcoal-900 text-white' : 'text-charcoal-800 hover:bg-champagne-100'}">
+                                Akun &amp; Workspace Klien (${clients.length})
+                            </button>
+                            <button type="button" onclick="openUserClientManagerModal('staff')"
+                                class="px-4 py-1.5 rounded-xl text-xs font-bold transition ${activeSection === 'staff' ? 'bg-charcoal-900 text-white' : 'text-charcoal-800 hover:bg-champagne-100'}">
+                                User Admin &amp; Crew (${staffUsers.length})
+                            </button>
+                        </div>
+
+                        ${activeSection === 'clients' ? `
+                            <button type="button" onclick="openAddClientModal()"
+                                class="px-3.5 py-2 rounded-xl bg-charcoal-900 hover:bg-charcoal-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                                <i data-lucide="user-plus" class="w-3.5 h-3.5 text-champagne-400"></i>
+                                <span>+ Tambah Klien</span>
+                            </button>
+                        ` : `
+                            <button type="button" onclick="openStaffUserFormModal()"
+                                class="px-3.5 py-2 rounded-xl bg-charcoal-900 hover:bg-charcoal-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                                <i data-lucide="user-plus" class="w-3.5 h-3.5 text-champagne-400"></i>
+                                <span>+ Tambah User Staff</span>
+                            </button>
+                        `}
+                    </div>
+
+                    ${activeSection === 'clients' ? `
+                        <div class="space-y-2.5 max-h-[60vh] overflow-y-auto editorial-scroll pr-1">
+                            ${clients.map((c) => {
+                                const isCurrent = c.id === activeClientId;
+                                return `
+                                    <div class="p-4 rounded-2xl bg-alabaster border ${isCurrent ? 'border-champagne-500' : 'border-stoneborder'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div class="space-y-1 min-w-0">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <span class="font-editorial text-xl font-bold text-charcoal-900">${escapeHtml(c.coupleShort)}</span>
+                                                <span class="px-2 py-0.5 rounded-full bg-sage-100 text-sage-700 text-[10px] font-extrabold uppercase">${escapeHtml(c.projectStatus || 'Active')}</span>
+                                                ${isCurrent ? `<span class="px-2 py-0.5 rounded-full bg-butter text-charcoal-900 text-[10px] font-extrabold uppercase">Aktif Dibuka</span>` : ''}
+                                            </div>
+                                            <div class="text-xs text-charcoal-700">
+                                                Mempelai: <strong>${escapeHtml(c.coupleFull || c.coupleShort)}</strong> &bull; Acara: <strong>${formatDateIndo(c.weddingDate)}</strong>
+                                            </div>
+                                            <div class="flex flex-wrap items-center gap-2 text-[11px] pt-0.5">
+                                                <span class="px-2.5 py-0.5 rounded-lg bg-white border border-stoneborder font-semibold">
+                                                    User: <strong class="text-charcoal-900">${escapeHtml(c.username)}</strong>
+                                                </span>
+                                                <span class="px-2.5 py-0.5 rounded-lg bg-white border border-stoneborder font-semibold">
+                                                    Pass: <strong class="text-champagne-600">${escapeHtml(c.password)}</strong>
+                                                </span>
+                                                ${c.phone ? `<span class="text-charcoal-700/80">WA: ${escapeHtml(c.phone)}</span>` : ''}
+                                            </div>
+                                        </div>
+
+                                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                                            <button type="button" onclick="copyDirectClientLogin('${escapeHtml(c.id)}')" title="Salin Info Login"
+                                                class="px-2.5 py-1.5 rounded-xl bg-white border border-stoneborder hover:bg-champagne-100 text-xs font-bold text-charcoal-900 inline-flex items-center gap-1">
+                                                <i data-lucide="copy" class="w-3.5 h-3.5 text-champagne-600"></i>
+                                                <span>Salin Login</span>
+                                            </button>
+                                            <button type="button" onclick="selectAndEditClientFromManager('${escapeHtml(c.id)}')"
+                                                class="px-2.5 py-1.5 rounded-xl bg-white border border-stoneborder hover:bg-champagne-100 text-xs font-bold text-charcoal-900 inline-flex items-center gap-1">
+                                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                                <span>Edit</span>
+                                            </button>
+                                            ${!isCurrent ? `
+                                                <button type="button" onclick="openClientFromManager('${escapeHtml(c.id)}')"
+                                                    class="px-2.5 py-1.5 rounded-xl bg-charcoal-900 text-white text-xs font-bold">
+                                                    Buka
+                                                </button>
+                                            ` : ''}
+                                            ${clients.length > 1 ? `
+                                                <button type="button" onclick="deleteClientFromManager('${escapeHtml(c.id)}')" title="Hapus Klien"
+                                                    class="p-1.5 rounded-xl bg-white border border-stoneborder hover:bg-blush text-red-600">
+                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                </button>
+                                            ` : ''}
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    ` : `
+                        <div class="space-y-2.5 max-h-[60vh] overflow-y-auto editorial-scroll pr-1">
+                            ${staffUsers.map((st) => {
+                                const isSelf = st.username.toLowerCase() === String(currentUser?.username || '').toLowerCase();
+                                return `
+                                    <div class="p-4 rounded-2xl bg-alabaster border border-stoneborder flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div class="space-y-1">
+                                            <div class="flex items-center gap-2">
+                                                <span class="text-sm font-extrabold text-charcoal-900">${escapeHtml(st.name)}</span>
+                                                <span class="px-2.5 py-0.5 rounded-full ${st.role === 'admin' ? 'bg-charcoal-900 text-white' : 'bg-champagne-100 text-champagne-600'} text-[10px] font-extrabold uppercase">
+                                                    ${st.role === 'admin' ? 'Super Admin' : 'Crew WO'}
+                                                </span>
+                                                ${isSelf ? `<span class="px-2 py-0.5 rounded-full bg-sage-100 text-sage-700 text-[10px] font-bold">Akun Anda</span>` : ''}
+                                            </div>
+                                            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                                                <span class="px-2.5 py-0.5 rounded-lg bg-white border border-stoneborder font-semibold">
+                                                    Username: <strong>${escapeHtml(st.username)}</strong>
+                                                </span>
+                                                <span class="px-2.5 py-0.5 rounded-lg bg-white border border-stoneborder font-semibold">
+                                                    Password: <strong class="text-champagne-600">${escapeHtml(st.password)}</strong>
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <button type="button" onclick="openStaffUserFormModal('${escapeHtml(st.id)}')"
+                                                class="px-3 py-1.5 rounded-xl bg-white border border-stoneborder hover:bg-champagne-100 text-xs font-bold inline-flex items-center gap-1">
+                                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                                <span>Edit</span>
+                                            </button>
+                                            ${!isSelf && staffUsers.length > 1 ? `
+                                                <button type="button" onclick="deleteStaffUser('${escapeHtml(st.id)}')"
+                                                    class="p-1.5 rounded-xl bg-white border border-stoneborder hover:bg-blush text-red-600" title="Hapus User">
+                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                </button>
+                                            ` : ''}
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `}
+                </div>
+            `);
+        }
+
+        function copyDirectClientLogin(clientId) {
+            const cl = (appState.clients || []).find((c) => c.id === clientId);
             if (!cl) return;
+            const text = `Akses Portal SRECA MOMENTS (${cl.coupleShort})\nUsername: ${cl.username}\nPassword: ${cl.password}`;
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(`Info login ${cl.coupleShort} disalin!`, 'success');
+            } catch (err) {
+                showToast('Gagal menyalin info login.', 'error');
+            }
+            ta.remove();
+        }
+
+        function openClientFromManager(clientId) {
+            switchActiveClient(clientId);
+            closeModal();
+            showToast('Workspace klien dibuka.', 'info');
+        }
+
+        function selectAndEditClientFromManager(clientId) {
+            activeClientId = clientId;
+            const cl = getActiveClient();
+            activeEventId = cl?.events?.[0]?.id || null;
+            renderApp();
+            openEditClientModal();
+        }
+
+        function deleteClientFromManager(clientId) {
+            if (currentUser?.role !== 'admin') return;
+            if ((appState.clients || []).length <= 1) {
+                showToast('Minimal harus tersisa 1 workspace klien.', 'error');
+                return;
+            }
+            appState.clients = appState.clients.filter((c) => c.id !== clientId);
+            if (activeClientId === clientId) {
+                activeClientId = appState.clients[0].id;
+                activeEventId = appState.clients[0].events?.[0]?.id || null;
+            }
+            saveAppData();
+            renderApp();
+            openUserClientManagerModal('clients');
+            showToast('Workspace klien dihapus.', 'info');
+        }
+
+        function openStaffUserFormModal(editId = null) {
+            if (currentUser?.role !== 'admin') return;
+            const existing = editId ? (appState.staffUsers || []).find((s) => s.id === editId) : null;
             openModal(`
                 <div class="bg-white rounded-3xl border border-stoneborder w-full max-w-md p-6 space-y-4 shadow-xl">
-                    <h3 class="font-editorial text-2xl font-bold text-charcoal-900">Edit Klien</h3>
-                    <form onsubmit="saveEditClient(event)" class="space-y-3">
-                        <input id="ec-couple" type="text" required value="${escapeHtml(cl.coupleShort)}" class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm" />
-                        <select id="ec-status" class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm">
-                            <option value="Active" ${cl.projectStatus === 'Active' ? 'selected' : ''}>Active</option>
-                            <option value="Completed" ${cl.projectStatus === 'Completed' ? 'selected' : ''}>Completed</option>
-                        </select>
-                        <div class="flex justify-end gap-2">
-                            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-2xl border border-stoneborder text-xs font-bold">Batal</button>
-                            <button type="submit" class="px-5 py-2 rounded-2xl bg-charcoal-900 text-white text-xs font-bold">Simpan</button>
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-editorial text-2xl font-bold text-charcoal-900">
+                            ${existing ? 'Edit User Admin / Crew' : 'Tambah User Admin / Crew'}
+                        </h3>
+                        <button type="button" onclick="openUserClientManagerModal('staff')" class="p-1.5 rounded-xl hover:bg-alabaster"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <form onsubmit="saveStaffUserForm(event, ${existing ? `'${escapeHtml(existing.id)}'` : 'null'})" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold mb-1">Nama Lengkap / Panggilan</label>
+                            <input id="st-name" type="text" required value="${escapeHtml(existing?.name || '')}" placeholder="Contoh: Clara (Lead Planner)"
+                                class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">Role Akses</label>
+                            <select id="st-role" class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm">
+                                <option value="crew" ${(existing?.role || 'crew') === 'crew' ? 'selected' : ''}>Crew WO</option>
+                                <option value="admin" ${existing?.role === 'admin' ? 'selected' : ''}>Super Admin</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Username</label>
+                                <input id="st-user" type="text" required value="${escapeHtml(existing?.username || '')}"
+                                    class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Password</label>
+                                <input id="st-pass" type="text" required value="${escapeHtml(existing?.password || '123')}"
+                                    class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm" />
+                            </div>
+                        </div>
+                        <div class="flex justify-end gap-2 pt-2">
+                            <button type="button" onclick="openUserClientManagerModal('staff')" class="px-4 py-2 rounded-2xl border border-stoneborder text-xs font-bold">Batal</button>
+                            <button type="submit" class="px-5 py-2 rounded-2xl bg-charcoal-900 text-white text-xs font-bold">Simpan User</button>
                         </div>
                     </form>
                 </div>
             `);
         }
 
-        function saveEditClient(e) {
+        function saveStaffUserForm(e, editId = null) {
             e.preventDefault();
             if (currentUser?.role !== 'admin') return;
-            const cl = getActiveClient();
-            if (!cl) return;
-            cl.coupleShort = (document.getElementById('ec-couple')?.value || '').trim().toUpperCase();
-            cl.projectStatus = document.getElementById('ec-status')?.value || 'Active';
+            const name = (document.getElementById('st-name')?.value || '').trim();
+            const role = document.getElementById('st-role')?.value || 'crew';
+            const username = (document.getElementById('st-user')?.value || '').trim();
+            const password = (document.getElementById('st-pass')?.value || '').trim();
+            if (!name || !username || !password) return;
+
+            const dupStaff = (appState.staffUsers || []).some((s) => s.id !== editId && s.username.toLowerCase() === username.toLowerCase());
+            const dupClient = (appState.clients || []).some((c) => c.username.toLowerCase() === username.toLowerCase());
+            if (dupStaff || dupClient) {
+                showToast('Username sudah dipakai akun lain.', 'error');
+                return;
+            }
+
+            if (editId) {
+                const st = appState.staffUsers.find((s) => s.id === editId);
+                if (st) {
+                    const wasCurrent = st.username.toLowerCase() === String(currentUser?.username || '').toLowerCase();
+                    st.name = name;
+                    st.role = role;
+                    st.username = username;
+                    st.password = password;
+                    if (wasCurrent) {
+                        currentUser.name = name;
+                        currentUser.role = role;
+                        currentUser.username = username;
+                    }
+                }
+            } else {
+                appState.staffUsers.push({
+                    id: 'st-' + Date.now(),
+                    name,
+                    role,
+                    username,
+                    password,
+                });
+            }
+
             saveAppData();
-            closeModal();
             renderApp();
+            openUserClientManagerModal('staff');
+            showToast('Data user staff tersimpan.', 'success');
+        }
+
+        function deleteStaffUser(staffId) {
+            if (currentUser?.role !== 'admin') return;
+            appState.staffUsers = (appState.staffUsers || []).filter((s) => s.id !== staffId);
+            saveAppData();
+            openUserClientManagerModal('staff');
+            showToast('User staff dihapus.', 'info');
         }
 
         function openAddEventModal() {
