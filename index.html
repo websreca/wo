@@ -3793,28 +3793,22 @@
         function openAddClientModal() {
             if (currentUser?.role !== 'admin') return;
             openModal(`
-                <div class="bg-white rounded-3xl border border-stoneborder w-full max-w-lg p-6 space-y-4 shadow-xl my-auto">
+                <div class="bg-white rounded-3xl border border-stoneborder w-full max-w-2xl p-5 sm:p-6 space-y-4 shadow-xl my-auto">
                     <div class="flex items-center justify-between">
                         <div>
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-champagne-600">Super Admin Only</div>
-                            <h3 class="font-editorial text-2xl font-bold text-charcoal-900">Tambah Klien Baru</h3>
+                            <h3 class="font-editorial text-2xl font-bold text-charcoal-900">Tambah Klien Baru &amp; Detail Mempelai</h3>
                         </div>
                         <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-alabaster"><i data-lucide="x" class="w-4 h-4"></i></button>
                     </div>
-                    <form onsubmit="saveNewClient(event)" class="space-y-3">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <form onsubmit="saveNewClient(event)" class="space-y-3.5 max-h-[75vh] overflow-y-auto editorial-scroll pr-1">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label class="block text-xs font-bold mb-1">Nama Pasangan (Singkat)</label>
                                 <input id="nc-couple" type="text" required placeholder="Contoh: RAKA & NISA" class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm" />
                             </div>
                             <div>
-                                <label class="block text-xs font-bold mb-1">Nama Lengkap Mempelai</label>
-                                <input id="nc-full" type="text" placeholder="Raka Pratama & Nisa Putri" class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm" />
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-xs font-bold mb-1">No. WhatsApp Klien</label>
+                                <label class="block text-xs font-bold mb-1">No. WhatsApp Utama</label>
                                 <input id="nc-phone" type="text" placeholder="6281234567890" class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm" />
                             </div>
                             <div>
@@ -3822,10 +3816,38 @@
                                 <input id="nc-date" type="date" value="2027-08-17" class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm" />
                             </div>
                         </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div class="p-3.5 rounded-2xl bg-alabaster border border-stoneborder/80 space-y-2">
+                                <div class="text-[11px] font-extrabold uppercase tracking-wider text-champagne-600">Detail Groom (Mempelai Pria)</div>
+                                <input id="nc-g-name" type="text" placeholder="Nama Lengkap Groom" class="w-full px-3 py-2 rounded-xl border border-stoneborder bg-white text-xs" />
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input id="nc-g-nick" type="text" placeholder="Panggilan" class="w-full px-3 py-2 rounded-xl border border-stoneborder bg-white text-xs" />
+                                    <input id="nc-g-phone" type="text" placeholder="No. WA Groom" class="w-full px-3 py-2 rounded-xl border border-stoneborder bg-white text-xs" />
+                                </div>
+                                <input id="nc-g-father" type="text" placeholder="Nama Ayah Groom" class="w-full px-3 py-2 rounded-xl border border-stoneborder bg-white text-xs" />
+                                <input id="nc-g-mother" type="text" placeholder="Nama Ibu Groom" class="w-full px-3 py-2 rounded-xl border border-stoneborder bg-white text-xs" />
+                                <input id="nc-g-addr" type="text" placeholder="Alamat Groom" class="w-full px-3 py-2 rounded-xl border border-stoneborder bg-white text-xs" />
+                            </div>
+
+                            <div class="p-3.5 rounded-2xl bg-alabaster border border-stoneborder/80 space-y-2">
+                                <div class="text-[11px] font-extrabold uppercase tracking-wider text-champagne-600">Detail Bride (Mempelai Wanita)</div>
+                                <input id="nc-b-name" type="text" placeholder="Nama Lengkap Bride" class="w-full px-3 py-2 rounded-xl border border-stoneborder bg-white text-xs" />
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input id="nc-b-nick" type="text" placeholder="Panggilan" class="w-full px-3 py-2 rounded-xl border border-stoneborder bg-white text-xs" />
+                                    <input id="nc-b-phone" type="text" placeholder="No. WA Bride" class="w-full px-3 py-2 rounded-xl border border-stoneborder bg-white text-xs" />
+                                </div>
+                                <input id="nc-b-father" type="text" placeholder="Nama Ayah Bride" class="w-full px-3 py-2 rounded-xl border border-stoneborder bg-white text-xs" />
+                                <input id="nc-b-mother" type="text" placeholder="Nama Ibu Bride" class="w-full px-3 py-2 rounded-xl border border-stoneborder bg-white text-xs" />
+                                <input id="nc-b-addr" type="text" placeholder="Alamat Bride" class="w-full px-3 py-2 rounded-xl border border-stoneborder bg-white text-xs" />
+                            </div>
+                        </div>
+
                         <div>
                             <label class="block text-xs font-bold mb-1">Paket SRECA MOMENTS</label>
                             <input id="nc-pkg" type="text" value="Signature Wedding Planner & Organizer" class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm" />
                         </div>
+
                         <div class="p-3.5 rounded-2xl bg-alabaster border border-stoneborder/80 space-y-2.5">
                             <div class="text-[11px] font-extrabold uppercase tracking-wider text-champagne-600">Akses Login Client Portal</div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3839,6 +3861,7 @@
                                 </div>
                             </div>
                         </div>
+
                         <div class="flex justify-end gap-2 pt-1">
                             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-2xl border border-stoneborder text-xs font-bold">Batal</button>
                             <button type="submit" class="px-5 py-2 rounded-2xl bg-charcoal-900 text-white text-xs font-bold">Buat Workspace</button>
@@ -3852,12 +3875,35 @@
             e.preventDefault();
             if (currentUser?.role !== 'admin') return;
             const coupleShort = (document.getElementById('nc-couple')?.value || '').trim().toUpperCase();
-            const coupleFull = (document.getElementById('nc-full')?.value || '').trim() || coupleShort;
             const phone = (document.getElementById('nc-phone')?.value || '').trim();
             const packageTier = (document.getElementById('nc-pkg')?.value || 'Paket SRECA MOMENTS').trim();
             const weddingDate = document.getElementById('nc-date')?.value || '2027-08-17';
             const username = (document.getElementById('nc-user')?.value || '').trim();
             const password = (document.getElementById('nc-pass')?.value || '123').trim();
+
+            const groomData = {
+                fullName: (document.getElementById('nc-g-name')?.value || '').trim(),
+                nickname: (document.getElementById('nc-g-nick')?.value || '').trim(),
+                phone: (document.getElementById('nc-g-phone')?.value || '').trim(),
+                father: (document.getElementById('nc-g-father')?.value || '').trim(),
+                mother: (document.getElementById('nc-g-mother')?.value || '').trim(),
+                address: (document.getElementById('nc-g-addr')?.value || '').trim(),
+                notes: '',
+            };
+            const brideData = {
+                fullName: (document.getElementById('nc-b-name')?.value || '').trim(),
+                nickname: (document.getElementById('nc-b-nick')?.value || '').trim(),
+                phone: (document.getElementById('nc-b-phone')?.value || '').trim(),
+                father: (document.getElementById('nc-b-father')?.value || '').trim(),
+                mother: (document.getElementById('nc-b-mother')?.value || '').trim(),
+                address: (document.getElementById('nc-b-addr')?.value || '').trim(),
+                notes: '',
+            };
+
+            const coupleFull = (groomData.fullName && brideData.fullName)
+                ? `${groomData.fullName} & ${brideData.fullName}`
+                : (groomData.fullName || brideData.fullName || coupleShort);
+
             if (!coupleShort || !username || !password) return;
 
             const isDuplicateUser = (appState.staffUsers || []).some((s) => s.username.toLowerCase() === username.toLowerCase()) ||
@@ -3869,12 +3915,13 @@
 
             const newId = 'cl-' + Date.now();
             const evId = 'ev-' + Date.now();
+            const baseEvent = getDefaultState().clients[0].events[0];
             const newClient = {
                 ...getDefaultState().clients[0],
                 id: newId,
                 coupleShort,
                 coupleFull,
-                phone,
+                phone: phone || groomData.phone || brideData.phone,
                 packageTier,
                 packageItems: [{ id: 'pkg-' + Date.now(), title: packageTier, description: 'Layanan koordinasi & pendampingan acara.', price: 12000000 }],
                 weddingDate,
@@ -3882,12 +3929,17 @@
                 password,
                 events: [
                     {
-                        ...getDefaultState().clients[0].events[0],
+                        ...baseEvent,
                         id: evId,
                         eventName: 'Wedding Day',
                         eventType: 'Wedding Day',
                         eventDate: weddingDate,
                         venue: 'Venue Acara',
+                        biodata: {
+                            groom: groomData,
+                            bride: brideData,
+                            familyContacts: [],
+                        },
                     },
                 ],
             };
@@ -3897,6 +3949,262 @@
             saveAppData();
             closeModal();
             showToast(`Workspace ${coupleShort} dibuat (Login: ${username}).`, 'success');
+            renderApp();
+        }
+
+        function openEditClientModal() {
+            if (currentUser?.role !== 'admin') return;
+            const cl = getActiveClient();
+            if (!cl) return;
+            const activeEv = getActiveEvent(cl) || cl.events?.[0];
+            const groom = activeEv?.biodata?.groom || {};
+            const bride = activeEv?.biodata?.bride || {};
+
+            openModal(`
+                <div class="bg-white rounded-3xl border border-stoneborder w-full max-w-2xl p-5 sm:p-6 space-y-4 shadow-xl my-auto">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-champagne-600">Super Admin Only</div>
+                            <h3 class="font-editorial text-2xl font-bold text-charcoal-900">Edit Detail Klien, Groom &amp; Bride</h3>
+                        </div>
+                        <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-alabaster"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <form onsubmit="saveEditClient(event)" class="space-y-3.5 max-h-[75vh] overflow-y-auto editorial-scroll pr-1">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Nama Pasangan (Singkat)</label>
+                                <input id="ec-couple" type="text" required value="${escapeHtml(cl.coupleShort || '')}"
+                                    class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1">No. WhatsApp Utama</label>
+                                <input id="ec-phone" type="text" value="${escapeHtml(cl.phone || '')}" placeholder="6281234567890"
+                                    class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Tanggal Utama Acara</label>
+                                <input id="ec-date" type="date" value="${escapeHtml(cl.weddingDate || '')}"
+                                    class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm" />
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <!-- Detail Groom -->
+                            <div class="p-3.5 rounded-2xl bg-alabaster border border-stoneborder/80 space-y-2">
+                                <div class="text-[11px] font-extrabold uppercase tracking-wider text-champagne-600">Detail Groom (Mempelai Pria)</div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-charcoal-800 mb-0.5">Nama Lengkap Groom</label>
+                                    <input id="ec-g-name" type="text" value="${escapeHtml(groom.fullName || '')}" placeholder="Nama lengkap mempelai pria"
+                                        class="w-full px-3 py-1.5 rounded-xl border border-stoneborder bg-white text-xs" />
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-charcoal-800 mb-0.5">Panggilan</label>
+                                        <input id="ec-g-nick" type="text" value="${escapeHtml(groom.nickname || '')}" placeholder="Panggilan"
+                                            class="w-full px-3 py-1.5 rounded-xl border border-stoneborder bg-white text-xs" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-charcoal-800 mb-0.5">No. WA Groom</label>
+                                        <input id="ec-g-phone" type="text" value="${escapeHtml(groom.phone || '')}" placeholder="628..."
+                                            class="w-full px-3 py-1.5 rounded-xl border border-stoneborder bg-white text-xs" />
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-charcoal-800 mb-0.5">Nama Ayah</label>
+                                        <input id="ec-g-father" type="text" value="${escapeHtml(groom.father || '')}" placeholder="Ayah Groom"
+                                            class="w-full px-3 py-1.5 rounded-xl border border-stoneborder bg-white text-xs" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-charcoal-800 mb-0.5">Nama Ibu</label>
+                                        <input id="ec-g-mother" type="text" value="${escapeHtml(groom.mother || '')}" placeholder="Ibu Groom"
+                                            class="w-full px-3 py-1.5 rounded-xl border border-stoneborder bg-white text-xs" />
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-charcoal-800 mb-0.5">Alamat Groom</label>
+                                    <input id="ec-g-addr" type="text" value="${escapeHtml(groom.address || '')}" placeholder="Alamat lengkap groom"
+                                        class="w-full px-3 py-1.5 rounded-xl border border-stoneborder bg-white text-xs" />
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-charcoal-800 mb-0.5">Catatan Groom</label>
+                                    <input id="ec-g-notes" type="text" value="${escapeHtml(groom.notes || '')}" placeholder="Catatan khusus groom"
+                                        class="w-full px-3 py-1.5 rounded-xl border border-stoneborder bg-white text-xs" />
+                                </div>
+                            </div>
+
+                            <!-- Detail Bride -->
+                            <div class="p-3.5 rounded-2xl bg-alabaster border border-stoneborder/80 space-y-2">
+                                <div class="text-[11px] font-extrabold uppercase tracking-wider text-champagne-600">Detail Bride (Mempelai Wanita)</div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-charcoal-800 mb-0.5">Nama Lengkap Bride</label>
+                                    <input id="ec-b-name" type="text" value="${escapeHtml(bride.fullName || '')}" placeholder="Nama lengkap mempelai wanita"
+                                        class="w-full px-3 py-1.5 rounded-xl border border-stoneborder bg-white text-xs" />
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-charcoal-800 mb-0.5">Panggilan</label>
+                                        <input id="ec-b-nick" type="text" value="${escapeHtml(bride.nickname || '')}" placeholder="Panggilan"
+                                            class="w-full px-3 py-1.5 rounded-xl border border-stoneborder bg-white text-xs" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-charcoal-800 mb-0.5">No. WA Bride</label>
+                                        <input id="ec-b-phone" type="text" value="${escapeHtml(bride.phone || '')}" placeholder="628..."
+                                            class="w-full px-3 py-1.5 rounded-xl border border-stoneborder bg-white text-xs" />
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-charcoal-800 mb-0.5">Nama Ayah</label>
+                                        <input id="ec-b-father" type="text" value="${escapeHtml(bride.father || '')}" placeholder="Ayah Bride"
+                                            class="w-full px-3 py-1.5 rounded-xl border border-stoneborder bg-white text-xs" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-charcoal-800 mb-0.5">Nama Ibu</label>
+                                        <input id="ec-b-mother" type="text" value="${escapeHtml(bride.mother || '')}" placeholder="Ibu Bride"
+                                            class="w-full px-3 py-1.5 rounded-xl border border-stoneborder bg-white text-xs" />
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-charcoal-800 mb-0.5">Alamat Bride</label>
+                                    <input id="ec-b-addr" type="text" value="${escapeHtml(bride.address || '')}" placeholder="Alamat lengkap bride"
+                                        class="w-full px-3 py-1.5 rounded-xl border border-stoneborder bg-white text-xs" />
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-charcoal-800 mb-0.5">Catatan Bride</label>
+                                    <input id="ec-b-notes" type="text" value="${escapeHtml(bride.notes || '')}" placeholder="Catatan khusus bride"
+                                        class="w-full px-3 py-1.5 rounded-xl border border-stoneborder bg-white text-xs" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold mb-1">Status Project</label>
+                            <select id="ec-status" class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm">
+                                <option value="Active" ${cl.projectStatus === 'Active' ? 'selected' : ''}>Active</option>
+                                <option value="Completed" ${cl.projectStatus === 'Completed' ? 'selected' : ''}>Completed</option>
+                            </select>
+                        </div>
+
+                        <div class="p-3.5 rounded-2xl bg-alabaster border border-stoneborder/80 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-champagne-600">Kredensial Login Client Portal</span>
+                                <button type="button" onclick="copyClientCredentials()"
+                                    class="px-2.5 py-1 rounded-xl bg-white border border-stoneborder hover:bg-champagne-100 text-[11px] font-bold text-charcoal-900 inline-flex items-center gap-1">
+                                    <i data-lucide="copy" class="w-3 h-3 text-champagne-600"></i>
+                                    <span>Salin Info Login</span>
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold mb-1">Username Klien</label>
+                                    <input id="ec-username" type="text" required value="${escapeHtml(cl.username || '')}" placeholder="Username login klien"
+                                        class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-white text-sm font-semibold" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold mb-1">Password Klien</label>
+                                    <input id="ec-password" type="text" required value="${escapeHtml(cl.password || '')}" placeholder="Password login klien"
+                                        class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-white text-sm font-semibold" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end gap-2 pt-1">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-2xl border border-stoneborder text-xs font-bold">Batal</button>
+                            <button type="submit" class="px-5 py-2 rounded-2xl bg-charcoal-900 text-white text-xs font-bold">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        }
+
+        function copyClientCredentials() {
+            const couple = (document.getElementById('ec-couple')?.value || '').trim();
+            const username = (document.getElementById('ec-username')?.value || '').trim();
+            const password = (document.getElementById('ec-password')?.value || '').trim();
+            const text = `Akses Portal SRECA MOMENTS (${couple})\nUsername: ${username}\nPassword: ${password}`;
+
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('Username & password klien disalin!', 'success');
+            } catch (err) {
+                showToast('Gagal menyalin kredensial.', 'error');
+            }
+            ta.remove();
+        }
+
+        function saveEditClient(e) {
+            e.preventDefault();
+            if (currentUser?.role !== 'admin') return;
+            const cl = getActiveClient();
+            if (!cl) return;
+
+            const coupleShort = (document.getElementById('ec-couple')?.value || '').trim().toUpperCase();
+            const phone = (document.getElementById('ec-phone')?.value || '').trim();
+            const weddingDate = document.getElementById('ec-date')?.value || cl.weddingDate;
+            const projectStatus = document.getElementById('ec-status')?.value || 'Active';
+            const username = (document.getElementById('ec-username')?.value || '').trim();
+            const password = (document.getElementById('ec-password')?.value || '').trim();
+
+            const groomUpdated = {
+                fullName: (document.getElementById('ec-g-name')?.value || '').trim(),
+                nickname: (document.getElementById('ec-g-nick')?.value || '').trim(),
+                phone: (document.getElementById('ec-g-phone')?.value || '').trim(),
+                father: (document.getElementById('ec-g-father')?.value || '').trim(),
+                mother: (document.getElementById('ec-g-mother')?.value || '').trim(),
+                address: (document.getElementById('ec-g-addr')?.value || '').trim(),
+                notes: (document.getElementById('ec-g-notes')?.value || '').trim(),
+            };
+            const brideUpdated = {
+                fullName: (document.getElementById('ec-b-name')?.value || '').trim(),
+                nickname: (document.getElementById('ec-b-nick')?.value || '').trim(),
+                phone: (document.getElementById('ec-b-phone')?.value || '').trim(),
+                father: (document.getElementById('ec-b-father')?.value || '').trim(),
+                mother: (document.getElementById('ec-b-mother')?.value || '').trim(),
+                address: (document.getElementById('ec-b-addr')?.value || '').trim(),
+                notes: (document.getElementById('ec-b-notes')?.value || '').trim(),
+            };
+
+            if (!coupleShort || !username || !password) {
+                showToast('Nama pasangan, username, dan password wajib diisi.', 'error');
+                return;
+            }
+
+            const isDuplicateUser = (appState.staffUsers || []).some((s) => s.username.toLowerCase() === username.toLowerCase()) ||
+                (appState.clients || []).some((c) => c.id !== cl.id && c.username.toLowerCase() === username.toLowerCase());
+            if (isDuplicateUser) {
+                showToast('Username sudah dipakai akun lain. Gunakan username berbeda.', 'error');
+                return;
+            }
+
+            const derivedFull = (groomUpdated.fullName && brideUpdated.fullName)
+                ? `${groomUpdated.fullName} & ${brideUpdated.fullName}`
+                : (groomUpdated.fullName || brideUpdated.fullName || cl.coupleFull || coupleShort);
+
+            cl.coupleShort = coupleShort;
+            cl.coupleFull = derivedFull;
+            cl.phone = phone;
+            cl.weddingDate = weddingDate;
+            cl.projectStatus = projectStatus;
+            cl.username = username;
+            cl.password = password;
+
+            // Sinkronkan detail Groom & Bride ke seluruh event milik klien ini
+            (cl.events || []).forEach((ev) => {
+                ev.biodata = ev.biodata || createDefaultBiodata();
+                ev.biodata.groom = { ...(ev.biodata.groom || {}), ...groomUpdated };
+                ev.biodata.bride = { ...(ev.biodata.bride || {}), ...brideUpdated };
+            });
+
+            saveAppData();
+            closeModal();
+            showToast('Detail klien, Groom & Bride berhasil diperbarui.', 'success');
             renderApp();
         }
 
