@@ -309,6 +309,8 @@
         // 1. KONFIGURASI BRAND SRECA MOMENTS, LOGO SVG & PARALLAX ENGINE
         // =====================================================================
         const STORAGE_KEY = 'SRECA_MOMENTS_PORTAL_V1';
+        const REMOTE_API_KEY = 'SRECA_MOMENTS_GAS_URL';
+        const DEFAULT_GAS_API_URL = '';
         const DEFAULT_TABS = ['vendor', 'rundown', 'biodata', 'package', 'brief', 'ops', 'finance'];
         const TAB_META = {
             vendor: { key: 'vendor', label: 'Progress Vendor', icon: 'check-circle-2' },
@@ -374,6 +376,103 @@
         let activeTab = 'vendor';
         let clockTargetField = 'start'; // 'start' | 'end'
         let clockMode = 'hour'; // 'hour' | 'minute'
+        let isSyncingRemote = false;
+
+        function getRemoteApiUrl() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const fromQuery = params.get('api');
+                if (fromQuery && fromQuery.startsWith('https://script.google.com/')) {
+                    localStorage.setItem(REMOTE_API_KEY, fromQuery.trim());
+                    return fromQuery.trim();
+                }
+                return (localStorage.getItem(REMOTE_API_KEY) || DEFAULT_GAS_API_URL || '').trim();
+            } catch (e) {
+                return (DEFAULT_GAS_API_URL || '').trim();
+            }
+        }
+
+        function setRemoteApiUrl(url) {
+            const clean = String(url || '').trim();
+            try {
+                if (clean) localStorage.setItem(REMOTE_API_KEY, clean);
+                else localStorage.removeItem(REMOTE_API_KEY);
+            } catch (e) {}
+        }
+
+        function applyRemoteState(remoteState) {
+            if (!remoteState) return;
+            appState = normalizeState(remoteState);
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {}
+            if (!appState.clients.some((c) => c.id === activeClientId)) {
+                activeClientId = appState.clients[0]?.id || null;
+            }
+            const cl = getActiveClient();
+            if (cl && !cl.events.some((e) => e.id === activeEventId)) {
+                activeEventId = cl.events[0]?.id || null;
+            }
+            renderApp();
+        }
+
+        async function fetchRemoteStateNow(silent = true) {
+            if (window.google && google.script && google.script.run) {
+                return new Promise((resolve) => {
+                    google.script.run
+                        .withSuccessHandler((remoteState) => {
+                            if (remoteState) applyRemoteState(remoteState);
+                            resolve(true);
+                        })
+                        .withFailureHandler(() => resolve(false))
+                        .getAppStateFromSheet();
+                });
+            }
+
+            const apiUrl = getRemoteApiUrl();
+            if (!apiUrl) return false;
+
+            try {
+                isSyncingRemote = true;
+                const sep = apiUrl.includes('?') ? '&' : '?';
+                const res = await fetch(`${apiUrl}${sep}action=getState&t=${Date.now()}`, {
+                    method: 'GET',
+                    redirect: 'follow',
+                });
+                const json = await res.json();
+                isSyncingRemote = false;
+                if (json && json.ok && json.state) {
+                    applyRemoteState(json.state);
+                    if (!silent) showToast('Database berhasil disinkronkan dari Google Sheets!', 'success');
+                    return true;
+                }
+            } catch (err) {
+                isSyncingRemote = false;
+                if (!silent) showToast('Gagal terhubung ke URL Google Apps Script.', 'error');
+            }
+            return false;
+        }
+
+        async function pushRemoteStateNow() {
+            if (window.google && google.script && google.script.run) {
+                google.script.run
+                    .withFailureHandler(() => {})
+                    .saveAppStateToSheet(appState);
+                return;
+            }
+
+            const apiUrl = getRemoteApiUrl();
+            if (!apiUrl) return;
+
+            try {
+                await fetch(apiUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'saveState', state: appState }),
+                });
+            } catch (err) {}
+        }
 
         function detectDeviceMode() {
             if (deviceOverride !== 'auto') return deviceOverride;
@@ -759,25 +858,7 @@
                 activeEventId = appState.clients[0].events[0]?.id || null;
             }
 
-            if (window.google && google.script && google.script.run) {
-                google.script.run
-                    .withSuccessHandler((remoteState) => {
-                        if (remoteState) {
-                            appState = normalizeState(remoteState);
-                            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-                            if (!appState.clients.some((c) => c.id === activeClientId)) {
-                                activeClientId = appState.clients[0]?.id || null;
-                            }
-                            const cl = getActiveClient();
-                            if (cl && !cl.events.some((e) => e.id === activeEventId)) {
-                                activeEventId = cl.events[0]?.id || null;
-                            }
-                            renderApp();
-                        }
-                    })
-                    .withFailureHandler(() => {})
-                    .getAppStateFromSheet();
-            }
+            fetchRemoteStateNow(true);
         }
 
         function saveAppData() {
@@ -786,11 +867,7 @@
             } catch (err) {
                 showToast('Gagal menyimpan ke penyimpanan lokal.', 'error');
             }
-            if (window.google && google.script && google.script.run) {
-                google.script.run
-                    .withFailureHandler(() => {})
-                    .saveAppStateToSheet(appState);
-            }
+            pushRemoteStateNow();
         }
 
         // =====================================================================
@@ -1036,7 +1113,7 @@
                                 <input id="login-password" type="password" required placeholder="Masukkan password"
                                     class="w-full px-3.5 py-2.5 rounded-2xl border border-stoneborder bg-alabaster text-sm focus:outline-none focus:border-champagne-500" />
                             </div>
-                            <button type="submit"
+                            <button type="submit" id="btn-login-submit"
                                 class="w-full py-3 rounded-2xl bg-charcoal-900 hover:bg-charcoal-800 text-white text-xs sm:text-sm font-bold tracking-wide transition shadow-xs">
                                 Masuk ke Portal SRECA MOMENTS
                             </button>
@@ -1046,39 +1123,59 @@
             `;
         }
 
-        function handleLoginSubmit(e) {
+        async function handleLoginSubmit(e) {
             e.preventDefault();
             const u = (document.getElementById('login-username')?.value || '').trim();
             const p = (document.getElementById('login-password')?.value || '').trim();
+            const btn = document.getElementById('btn-login-submit');
 
-            const staff = (appState.staffUsers || []).find(
-                (s) => s.username.toLowerCase() === u.toLowerCase() && String(s.password) === p
-            );
-            if (staff) {
-                currentUser = { role: staff.role, name: staff.name, username: staff.username, clientId: null };
-                if (appState.clients.length > 0) {
-                    activeClientId = appState.clients[0].id;
-                    activeEventId = appState.clients[0].events[0]?.id || null;
+            const tryAuthenticate = () => {
+                const staff = (appState.staffUsers || []).find(
+                    (s) => s.username.toLowerCase() === u.toLowerCase() && String(s.password) === p
+                );
+                if (staff) {
+                    currentUser = { role: staff.role, name: staff.name, username: staff.username, clientId: null };
+                    if (appState.clients.length > 0) {
+                        activeClientId = appState.clients[0].id;
+                        activeEventId = appState.clients[0].events[0]?.id || null;
+                    }
+                    const allowed = getAllowedTabsForCurrentUser(getActiveClient());
+                    activeTab = allowed[0] || 'vendor';
+                    showToast(`Selamat datang, ${staff.name}!`, 'success');
+                    renderApp();
+                    return true;
                 }
-                const allowed = getAllowedTabsForCurrentUser(getActiveClient());
-                activeTab = allowed[0] || 'vendor';
-                showToast(`Selamat datang, ${staff.name}!`, 'success');
-                renderApp();
-                return;
-            }
 
-            const client = (appState.clients || []).find(
-                (c) => c.username.toLowerCase() === u.toLowerCase() && String(c.password) === p
-            );
-            if (client) {
-                currentUser = { role: 'client', name: client.coupleShort, username: client.username, clientId: client.id };
-                activeClientId = client.id;
-                activeEventId = client.events[0]?.id || null;
-                const allowed = getAllowedTabsForCurrentUser(client);
-                activeTab = allowed[0] || 'vendor';
-                showToast(`Selamat datang, ${client.coupleShort}!`, 'success');
-                renderApp();
-                return;
+                const client = (appState.clients || []).find(
+                    (c) => c.username.toLowerCase() === u.toLowerCase() && String(c.password) === p
+                );
+                if (client) {
+                    currentUser = { role: 'client', name: client.coupleShort, username: client.username, clientId: client.id };
+                    activeClientId = client.id;
+                    activeEventId = client.events[0]?.id || null;
+                    const allowed = getAllowedTabsForCurrentUser(client);
+                    activeTab = allowed[0] || 'vendor';
+                    showToast(`Selamat datang, ${client.coupleShort}!`, 'success');
+                    renderApp();
+                    return true;
+                }
+                return false;
+            };
+
+            if (tryAuthenticate()) return;
+
+            // Jika belum ketemu secara lokal dan URL API server tersedia, tarik data terbaru dari Google Sheets lalu coba login lagi
+            if (getRemoteApiUrl()) {
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = 'Memeriksa akun di server...';
+                }
+                await fetchRemoteStateNow(true);
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'Masuk ke Portal SRECA MOMENTS';
+                }
+                if (tryAuthenticate()) return;
             }
 
             showToast('Username atau password tidak sesuai.', 'error');
@@ -4351,6 +4448,7 @@
             if (currentUser?.role !== 'admin') return;
             const clients = appState.clients || [];
             const staffUsers = appState.staffUsers || [];
+            const currentApiUrl = getRemoteApiUrl();
 
             openModal(`
                 <div class="bg-white rounded-3xl border border-stoneborder w-full max-w-3xl p-5 sm:p-6 space-y-4 shadow-xl my-auto">
@@ -4364,14 +4462,19 @@
 
                     <!-- Switcher Sub-Tab -->
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-stoneborder">
-                        <div class="inline-flex rounded-2xl bg-alabaster p-1 border border-stoneborder">
+                        <div class="inline-flex flex-wrap rounded-2xl bg-alabaster p-1 border border-stoneborder gap-1">
                             <button type="button" onclick="openUserClientManagerModal('clients')"
-                                class="px-4 py-1.5 rounded-xl text-xs font-bold transition ${activeSection === 'clients' ? 'bg-charcoal-900 text-white' : 'text-charcoal-800 hover:bg-champagne-100'}">
+                                class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${activeSection === 'clients' ? 'bg-charcoal-900 text-white' : 'text-charcoal-800 hover:bg-champagne-100'}">
                                 Akun &amp; Workspace Klien (${clients.length})
                             </button>
                             <button type="button" onclick="openUserClientManagerModal('staff')"
-                                class="px-4 py-1.5 rounded-xl text-xs font-bold transition ${activeSection === 'staff' ? 'bg-charcoal-900 text-white' : 'text-charcoal-800 hover:bg-champagne-100'}">
+                                class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${activeSection === 'staff' ? 'bg-charcoal-900 text-white' : 'text-charcoal-800 hover:bg-champagne-100'}">
                                 User Admin &amp; Crew (${staffUsers.length})
+                            </button>
+                            <button type="button" onclick="openUserClientManagerModal('sync')"
+                                class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition inline-flex items-center gap-1 ${activeSection === 'sync' ? 'bg-charcoal-900 text-white' : 'text-charcoal-800 hover:bg-champagne-100'}">
+                                <span class="w-2 h-2 rounded-full ${currentApiUrl ? 'bg-emerald-500' : 'bg-amber-400'}"></span>
+                                <span>Sinkronisasi Cloud</span>
                             </button>
                         </div>
 
@@ -4381,16 +4484,51 @@
                                 <i data-lucide="user-plus" class="w-3.5 h-3.5 text-champagne-400"></i>
                                 <span>+ Tambah Klien</span>
                             </button>
-                        ` : `
+                        ` : activeSection === 'staff' ? `
                             <button type="button" onclick="openStaffUserFormModal()"
                                 class="px-3.5 py-2 rounded-xl bg-charcoal-900 hover:bg-charcoal-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
                                 <i data-lucide="user-plus" class="w-3.5 h-3.5 text-champagne-400"></i>
                                 <span>+ Tambah User Staff</span>
                             </button>
-                        `}
+                        ` : ''}
                     </div>
 
-                    ${activeSection === 'clients' ? `
+                    ${activeSection === 'sync' ? `
+                        <div class="space-y-4">
+                            <div class="p-4 rounded-2xl bg-alabaster border border-stoneborder space-y-2.5">
+                                <div class="text-xs font-extrabold text-charcoal-900">Hubungkan Domain (wo.srecamoment.com) ke Google Apps Script</div>
+                                <p class="text-xs text-charcoal-700 leading-relaxed">
+                                    Agar klien &amp; kru bisa login dari HP maupun perangkat lain menggunakan akun yang Anda buat, tempelkan <strong>Web App URL</strong> hasil deploy <code>Code.gs</code> di bawah ini.
+                                </p>
+                                <form onsubmit="saveRemoteSyncSettings(event)" class="space-y-3 pt-1">
+                                    <div>
+                                        <label class="block text-[11px] font-bold mb-1">URL Web App Google Apps Script (<code>https://script.google.com/macros/s/.../exec</code>)</label>
+                                        <input id="sync-gas-url" type="url" value="${escapeHtml(currentApiUrl)}"
+                                            placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                                            class="w-full px-3.5 py-2.5 rounded-2xl border border-stoneborder bg-white text-xs font-mono" />
+                                    </div>
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <button type="button" onclick="manualPullFromCloud()"
+                                                class="px-3.5 py-2 rounded-xl bg-white border border-stoneborder hover:bg-champagne-100 text-xs font-bold inline-flex items-center gap-1">
+                                                <i data-lucide="cloud-download" class="w-3.5 h-3.5 text-champagne-600"></i>
+                                                <span>Tarik Data dari Sheet</span>
+                                            </button>
+                                            <button type="button" onclick="manualPushToCloud()"
+                                                class="px-3.5 py-2 rounded-xl bg-white border border-stoneborder hover:bg-champagne-100 text-xs font-bold inline-flex items-center gap-1">
+                                                <i data-lucide="cloud-upload" class="w-3.5 h-3.5 text-sage-600"></i>
+                                                <span>Kirim Data ke Sheet</span>
+                                            </button>
+                                        </div>
+                                        <button type="submit"
+                                            class="px-4 py-2 rounded-xl bg-charcoal-900 hover:bg-charcoal-800 text-white text-xs font-bold">
+                                            Simpan Koneksi
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    ` : activeSection === 'clients' ? `
                         <div class="space-y-2.5 max-h-[60vh] overflow-y-auto editorial-scroll pr-1">
                             ${clients.map((c) => {
                                 const isCurrent = c.id === activeClientId;
@@ -4497,7 +4635,9 @@
         function copyDirectClientLogin(clientId) {
             const cl = (appState.clients || []).find((c) => c.id === clientId);
             if (!cl) return;
-            const portalUrl = window.location.origin + window.location.pathname;
+            const baseUrl = window.location.origin + window.location.pathname;
+            const apiUrl = getRemoteApiUrl();
+            const portalUrl = apiUrl ? `${baseUrl}?api=${encodeURIComponent(apiUrl)}` : baseUrl;
             const text = `Akses Portal SRECA MOMENTS (${cl.coupleShort})\nLink Portal: ${portalUrl}\nUsername: ${cl.username}\nPassword: ${cl.password}`;
             const ta = document.createElement('textarea');
             ta.value = text;
@@ -4517,7 +4657,9 @@
         function shareClientPortalWhatsApp(clientId) {
             const cl = (appState.clients || []).find((c) => c.id === clientId);
             if (!cl) return;
-            const portalUrl = window.location.origin + window.location.pathname;
+            const baseUrl = window.location.origin + window.location.pathname;
+            const apiUrl = getRemoteApiUrl();
+            const portalUrl = apiUrl ? `${baseUrl}?api=${encodeURIComponent(apiUrl)}` : baseUrl;
             const firstEv = cl.events?.[0];
             const targetPhone = cl.phone || firstEv?.biodata?.bride?.phone || firstEv?.biodata?.groom?.phone || '';
 
@@ -4665,6 +4807,42 @@
             saveAppData();
             openUserClientManagerModal('staff');
             showToast('User staff dihapus.', 'info');
+        }
+
+        function saveRemoteSyncSettings(e) {
+            e.preventDefault();
+            if (currentUser?.role !== 'admin') return;
+            const val = (document.getElementById('sync-gas-url')?.value || '').trim();
+            setRemoteApiUrl(val);
+            if (val) {
+                pushRemoteStateNow();
+                showToast('URL Google Apps Script disimpan & disinkronkan!', 'success');
+            } else {
+                showToast('URL server dikosongkan.', 'info');
+            }
+            openUserClientManagerModal('sync');
+        }
+
+        async function manualPullFromCloud() {
+            const urlInput = (document.getElementById('sync-gas-url')?.value || '').trim();
+            if (urlInput) setRemoteApiUrl(urlInput);
+            if (!getRemoteApiUrl()) {
+                showToast('Isi URL Web App Google Apps Script terlebih dahulu.', 'error');
+                return;
+            }
+            await fetchRemoteStateNow(false);
+            openUserClientManagerModal('sync');
+        }
+
+        async function manualPushToCloud() {
+            const urlInput = (document.getElementById('sync-gas-url')?.value || '').trim();
+            if (urlInput) setRemoteApiUrl(urlInput);
+            if (!getRemoteApiUrl()) {
+                showToast('Isi URL Web App Google Apps Script terlebih dahulu.', 'error');
+                return;
+            }
+            await pushRemoteStateNow();
+            showToast('Seluruh data & akun dikirim ke Google Sheets!', 'success');
         }
 
         function openAddEventModal() {
