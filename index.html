@@ -377,6 +377,7 @@
         let clockTargetField = 'start'; // 'start' | 'end'
         let clockMode = 'hour'; // 'hour' | 'minute'
         let isSyncingRemote = false;
+        let lastCloudSyncAt = '';
 
         function getRemoteApiUrl() {
             try {
@@ -403,6 +404,7 @@
         function applyRemoteState(remoteState) {
             if (!remoteState) return;
             appState = normalizeState(remoteState);
+            lastCloudSyncAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             } catch (e) {}
@@ -448,7 +450,7 @@
                 }
             } catch (err) {
                 isSyncingRemote = false;
-                if (!silent) showToast('Gagal terhubung ke URL Google Apps Script.', 'error');
+                if (!silent) showToast('Gagal terhubung ke server Google Sheets.', 'error');
             }
             return false;
         }
@@ -456,6 +458,9 @@
         async function pushRemoteStateNow() {
             if (window.google && google.script && google.script.run) {
                 google.script.run
+                    .withSuccessHandler(() => {
+                        lastCloudSyncAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    })
                     .withFailureHandler(() => {})
                     .saveAppStateToSheet(appState);
                 return;
@@ -471,6 +476,7 @@
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({ action: 'saveState', state: appState }),
                 });
+                lastCloudSyncAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             } catch (err) {}
         }
 
@@ -4298,152 +4304,6 @@
             renderApp();
         }
 
-        function openEditClientModal() {
-            if (currentUser?.role !== 'admin') return;
-            const cl = getActiveClient();
-            if (!cl) return;
-            openModal(`
-                <div class="bg-white rounded-3xl border border-stoneborder w-full max-w-lg p-6 space-y-4 shadow-xl my-auto">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-champagne-600">Super Admin Only</div>
-                            <h3 class="font-editorial text-2xl font-bold text-charcoal-900">Edit Detail Klien &amp; Akun Login</h3>
-                        </div>
-                        <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-alabaster"><i data-lucide="x" class="w-4 h-4"></i></button>
-                    </div>
-                    <form onsubmit="saveEditClient(event)" class="space-y-3">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-xs font-bold mb-1">Nama Pasangan (Singkat)</label>
-                                <input id="ec-couple" type="text" required value="${escapeHtml(cl.coupleShort || '')}"
-                                    class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm" />
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold mb-1">Nama Lengkap Mempelai</label>
-                                <input id="ec-full" type="text" value="${escapeHtml(cl.coupleFull || '')}" placeholder="Nama lengkap kedua mempelai"
-                                    class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm" />
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-xs font-bold mb-1">No. WhatsApp Utama Klien</label>
-                                <input id="ec-phone" type="text" value="${escapeHtml(cl.phone || '')}" placeholder="6281234567890"
-                                    class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm" />
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold mb-1">Tanggal Utama Acara</label>
-                                <input id="ec-date" type="date" value="${escapeHtml(cl.weddingDate || '')}"
-                                    class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm" />
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold mb-1">Status Project</label>
-                            <select id="ec-status" class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-alabaster text-sm">
-                                <option value="Active" ${cl.projectStatus === 'Active' ? 'selected' : ''}>Active</option>
-                                <option value="Completed" ${cl.projectStatus === 'Completed' ? 'selected' : ''}>Completed</option>
-                            </select>
-                        </div>
-
-                        <div class="p-3.5 rounded-2xl bg-alabaster border border-stoneborder/80 space-y-2.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-champagne-600">Kredensial Login Client Portal</span>
-                                <button type="button" onclick="copyClientCredentials()"
-                                    class="px-2.5 py-1 rounded-xl bg-white border border-stoneborder hover:bg-champagne-100 text-[11px] font-bold text-charcoal-900 inline-flex items-center gap-1">
-                                    <i data-lucide="copy" class="w-3 h-3 text-champagne-600"></i>
-                                    <span>Salin Info Login</span>
-                                </button>
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-xs font-bold mb-1">Username Klien</label>
-                                    <input id="ec-username" type="text" required value="${escapeHtml(cl.username || '')}" placeholder="Username login klien"
-                                        class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-white text-sm font-semibold" />
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold mb-1">Password Klien</label>
-                                    <div class="relative flex items-center">
-                                        <input id="ec-password" type="text" required value="${escapeHtml(cl.password || '')}" placeholder="Password login klien"
-                                            class="w-full px-3.5 py-2 rounded-2xl border border-stoneborder bg-white text-sm font-semibold" />
-                                    </div>
-                                </div>
-                            </div>
-                            <p class="text-[11px] text-charcoal-700/80">
-                                Klien dapat langsung masuk ke portal menggunakan username &amp; password di atas untuk memantau progres, rundown, invoice &amp; brief acara.
-                            </p>
-                        </div>
-
-                        <div class="flex justify-end gap-2 pt-1">
-                            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-2xl border border-stoneborder text-xs font-bold">Batal</button>
-                            <button type="submit" class="px-5 py-2 rounded-2xl bg-charcoal-900 text-white text-xs font-bold">Simpan Perubahan</button>
-                        </div>
-                    </form>
-                </div>
-            `);
-        }
-
-        function copyClientCredentials() {
-            const couple = (document.getElementById('ec-couple')?.value || '').trim();
-            const username = (document.getElementById('ec-username')?.value || '').trim();
-            const password = (document.getElementById('ec-password')?.value || '').trim();
-            const text = `Akses Portal SRECA MOMENTS (${couple})\nUsername: ${username}\nPassword: ${password}`;
-
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-                document.execCommand('copy');
-                showToast('Username & password klien disalin!', 'success');
-            } catch (err) {
-                showToast('Gagal menyalin kredensial.', 'error');
-            }
-            ta.remove();
-        }
-
-        function saveEditClient(e) {
-            e.preventDefault();
-            if (currentUser?.role !== 'admin') return;
-            const cl = getActiveClient();
-            if (!cl) return;
-
-            const coupleShort = (document.getElementById('ec-couple')?.value || '').trim().toUpperCase();
-            const coupleFull = (document.getElementById('ec-full')?.value || '').trim() || coupleShort;
-            const phone = (document.getElementById('ec-phone')?.value || '').trim();
-            const weddingDate = document.getElementById('ec-date')?.value || cl.weddingDate;
-            const projectStatus = document.getElementById('ec-status')?.value || 'Active';
-            const username = (document.getElementById('ec-username')?.value || '').trim();
-            const password = (document.getElementById('ec-password')?.value || '').trim();
-
-            if (!coupleShort || !username || !password) {
-                showToast('Nama pasangan, username, dan password wajib diisi.', 'error');
-                return;
-            }
-
-            const isDuplicateUser = (appState.staffUsers || []).some((s) => s.username.toLowerCase() === username.toLowerCase()) ||
-                (appState.clients || []).some((c) => c.id !== cl.id && c.username.toLowerCase() === username.toLowerCase());
-            if (isDuplicateUser) {
-                showToast('Username sudah dipakai akun lain. Gunakan username berbeda.', 'error');
-                return;
-            }
-
-            cl.coupleShort = coupleShort;
-            cl.coupleFull = coupleFull;
-            cl.phone = phone;
-            cl.weddingDate = weddingDate;
-            cl.projectStatus = projectStatus;
-            cl.username = username;
-            cl.password = password;
-
-            saveAppData();
-            closeModal();
-            showToast('Detail klien & akun login berhasil diperbarui.', 'success');
-            renderApp();
-        }
-
         function openUserClientManagerModal(activeSection = 'clients') {
             if (currentUser?.role !== 'admin') return;
             const clients = appState.clients || [];
@@ -4495,37 +4355,31 @@
 
                     ${activeSection === 'sync' ? `
                         <div class="space-y-4">
-                            <div class="p-4 rounded-2xl bg-alabaster border border-stoneborder space-y-2.5">
-                                <div class="text-xs font-extrabold text-charcoal-900">Hubungkan Domain (wo.srecamoment.com) ke Google Apps Script</div>
+                            <div class="p-5 rounded-3xl bg-alabaster border border-stoneborder space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                        <span class="text-xs sm:text-sm font-extrabold text-charcoal-900">Cloud Database Otomatis Aktif</span>
+                                    </div>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-sage-100 text-sage-700 text-[10px] font-extrabold uppercase">
+                                        Auto-Sync Real-Time
+                                    </span>
+                                </div>
                                 <p class="text-xs text-charcoal-700 leading-relaxed">
-                                    Agar klien &amp; kru bisa login dari HP maupun perangkat lain menggunakan akun yang Anda buat, tempelkan <strong>Web App URL</strong> hasil deploy <code>Code.gs</code> di bawah ini.
+                                    Seluruh akun klien, kru, rundown, invoice, dan progres acara otomatis tersinkron ke Google Sheets setiap kali Anda menyimpan perubahan dan otomatis dimuat di semua perangkat (HP, iPad, Laptop).
                                 </p>
-                                <form onsubmit="saveRemoteSyncSettings(event)" class="space-y-3 pt-1">
-                                    <div>
-                                        <label class="block text-[11px] font-bold mb-1">URL Web App Google Apps Script (<code>https://script.google.com/macros/s/.../exec</code>)</label>
-                                        <input id="sync-gas-url" type="url" value="${escapeHtml(currentApiUrl)}"
-                                            placeholder="https://script.google.com/macros/s/AKfycb.../exec"
-                                            class="w-full px-3.5 py-2.5 rounded-2xl border border-stoneborder bg-white text-xs font-mono" />
+                                ${lastCloudSyncAt ? `
+                                    <div class="text-[11px] font-semibold text-champagne-600">
+                                        Sinkronisasi terakhir: Pukul ${escapeHtml(lastCloudSyncAt)} WIB
                                     </div>
-                                    <div class="flex flex-wrap items-center justify-between gap-2">
-                                        <div class="flex flex-wrap items-center gap-2">
-                                            <button type="button" onclick="manualPullFromCloud()"
-                                                class="px-3.5 py-2 rounded-xl bg-white border border-stoneborder hover:bg-champagne-100 text-xs font-bold inline-flex items-center gap-1">
-                                                <i data-lucide="cloud-download" class="w-3.5 h-3.5 text-champagne-600"></i>
-                                                <span>Tarik Data dari Sheet</span>
-                                            </button>
-                                            <button type="button" onclick="manualPushToCloud()"
-                                                class="px-3.5 py-2 rounded-xl bg-white border border-stoneborder hover:bg-champagne-100 text-xs font-bold inline-flex items-center gap-1">
-                                                <i data-lucide="cloud-upload" class="w-3.5 h-3.5 text-sage-600"></i>
-                                                <span>Kirim Data ke Sheet</span>
-                                            </button>
-                                        </div>
-                                        <button type="submit"
-                                            class="px-4 py-2 rounded-xl bg-charcoal-900 hover:bg-charcoal-800 text-white text-xs font-bold">
-                                            Simpan Koneksi
-                                        </button>
-                                    </div>
-                                </form>
+                                ` : ''}
+                                <div class="flex flex-wrap items-center gap-2 pt-1">
+                                    <button type="button" onclick="syncCloudBothWays()"
+                                        class="px-4 py-2 rounded-xl bg-charcoal-900 hover:bg-charcoal-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-champagne-400"></i>
+                                        <span>Sinkronkan Sekarang</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     ` : activeSection === 'clients' ? `
@@ -4809,40 +4663,10 @@
             showToast('User staff dihapus.', 'info');
         }
 
-        function saveRemoteSyncSettings(e) {
-            e.preventDefault();
-            if (currentUser?.role !== 'admin') return;
-            const val = (document.getElementById('sync-gas-url')?.value || '').trim();
-            setRemoteApiUrl(val);
-            if (val) {
-                pushRemoteStateNow();
-                showToast('URL Google Apps Script disimpan & disinkronkan!', 'success');
-            } else {
-                showToast('URL server dikosongkan.', 'info');
-            }
-            openUserClientManagerModal('sync');
-        }
-
-        async function manualPullFromCloud() {
-            const urlInput = (document.getElementById('sync-gas-url')?.value || '').trim();
-            if (urlInput) setRemoteApiUrl(urlInput);
-            if (!getRemoteApiUrl()) {
-                showToast('Isi URL Web App Google Apps Script terlebih dahulu.', 'error');
-                return;
-            }
+        async function syncCloudBothWays() {
+            await pushRemoteStateNow();
             await fetchRemoteStateNow(false);
             openUserClientManagerModal('sync');
-        }
-
-        async function manualPushToCloud() {
-            const urlInput = (document.getElementById('sync-gas-url')?.value || '').trim();
-            if (urlInput) setRemoteApiUrl(urlInput);
-            if (!getRemoteApiUrl()) {
-                showToast('Isi URL Web App Google Apps Script terlebih dahulu.', 'error');
-                return;
-            }
-            await pushRemoteStateNow();
-            showToast('Seluruh data & akun dikirim ke Google Sheets!', 'success');
         }
 
         function openAddEventModal() {
@@ -5219,6 +5043,12 @@
             initParallaxListeners();
             loadInitialState();
             renderApp();
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                fetchRemoteStateNow(true);
+            }
         });
     </script>
 </body>
